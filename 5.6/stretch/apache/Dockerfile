@@ -6,6 +6,18 @@
 
 FROM debian:stretch-slim
 
+# We are using such an old version of PHP we have to clone the deprecated repos
+RUN printf '%s\n' \
+			'deb http://archive.debian.org/debian stretch main' \
+			'deb-src http://archive.debian.org/debian stretch main' \
+			'deb http://archive.debian.org/debian-security stretch/updates main' \
+			'deb-src http://archive.debian.org/debian-security stretch/updates main' \
+			'deb http://archive.debian.org/debian stretch-backports main' \
+			> /etc/apt/sources.list; \
+		printf '%s\n' \
+			'Acquire::Check-Valid-Until "false";' \
+			> /etc/apt/apt.conf.d/99no-check-valid-until
+
 # prevent Debian's PHP packages from being installed
 # https://github.com/docker-library/php/pull/542
 RUN set -eux; \
@@ -155,7 +167,7 @@ RUN set -xe; \
 		wget -O php.tar.xz.asc "$PHP_ASC_URL"; \
 		export GNUPGHOME="$(mktemp -d)"; \
 		for key in $GPG_KEYS; do \
-			gpg --batch --keyserver ha.pool.sks-keyservers.net --recv-keys "$key"; \
+			gpg --batch --keyserver hkps://keyserver.ubuntu.com --recv-keys "$key"; \
 		done; \
 		gpg --batch --verify php.tar.xz.asc php.tar.xz; \
 		command -v gpgconf > /dev/null && gpgconf --kill all; \
